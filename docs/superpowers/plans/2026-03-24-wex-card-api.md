@@ -14,6 +14,7 @@
 
 ```
 wex/
+├── Dockerfile
 ├── docker-compose.yml
 ├── build.gradle
 ├── src/
@@ -87,14 +88,15 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 ### Task 1: Project Setup
 
-**Files:** `docker-compose.yml`, `build.gradle`, `src/main/resources/application.yml`, `V1__create_cards_table.sql`, `V2__create_transactions_table.sql`
+**Files:** `Dockerfile`, `docker-compose.yml`, `build.gradle`, `src/main/resources/application.yml`, `V1__create_cards_table.sql`, `V2__create_transactions_table.sql`
 
-- [x] Create `docker-compose.yml` with PostgreSQL 16 Alpine
-- [x] Update `build.gradle`: change Spring Boot to `3.4.1`, add `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `flyway-core`, `flyway-database-postgresql`, `postgresql`, Testcontainers, WireMock dependencies
+- [x] Create `docker-compose.yml` with PostgreSQL 16 Alpine + app service (multi-stage Dockerfile build)
+- [x] Create `Dockerfile` — multi-stage: Gradle build → JRE Alpine runtime
+- [x] Update `build.gradle`: change Spring Boot to `3.4.1`, add web/JPA/validation/Flyway/Testcontainers/WireMock deps
 - [x] Create `application.yml` with datasource config, `ddl-auto: validate`, and `treasury.api.base-url` property
-- [x] Create `V1__create_cards_table.sql`: `id` UUID PK, `credit_limit_in_cents` BIGINT NOT NULL, `created_at` TIMESTAMPTZ NOT NULL
-- [x] Create `V2__create_transactions_table.sql`: `id` UUID PK, `card_id` UUID NOT NULL FK → cards, `description` VARCHAR(50) NOT NULL, `transaction_date` DATE NOT NULL, `amount_in_cents` BIGINT NOT NULL, `created_at` TIMESTAMPTZ NOT NULL, index on `card_id`
-- [ ] Verify app boots with `docker compose up -d && ./gradlew bootRun`
+- [x] Create `V1__create_cards_table.sql`: cards table
+- [x] Create `V2__create_transactions_table.sql`: transactions table with FK + index
+- [x] Verify app boots with `docker compose up` (starts both DB and app)
 - [ ] Commit
 
 ---
@@ -240,5 +242,5 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 - [ ] Remove default `WexApplicationTests.java`
 - [ ] Run full test suite: `./gradlew clean test`
-- [ ] Smoke test with Docker Compose: `docker compose up -d && ./gradlew bootRun`, curl POST a card
+- [ ] Smoke test with Docker Compose: `docker compose up --build`, curl POST a card
 - [ ] Final commit
