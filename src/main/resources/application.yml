@@ -1,8 +1,8 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/wex
-    username: wex
-    password: wex
+    url: jdbc:postgresql://localhost:5432/wexcard
+    username: wexcard
+    password: wexcard
   jpa:
     hibernate:
       ddl-auto: validate

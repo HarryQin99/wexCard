@@ -2,15 +2,15 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: wex
-      POSTGRES_USER: wex
-      POSTGRES_PASSWORD: wex
+      POSTGRES_DB: wexcard
+      POSTGRES_USER: wexcard
+      POSTGRES_PASSWORD: wexcard
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wex"]
+      test: ["CMD-SHELL", "pg_isready -U wexcard"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -20,9 +20,9 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/wex
-      SPRING_DATASOURCE_USERNAME: wex
-      SPRING_DATASOURCE_PASSWORD: wex
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/wexcard
+      SPRING_DATASOURCE_USERNAME: wexcard
+      SPRING_DATASOURCE_PASSWORD: wexcard
     depends_on:
       db:
         condition: service_healthy

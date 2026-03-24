@@ -1,4 +1,4 @@
-# Wex Card API
+# WexCard API
 
 A REST API for managing credit cards and purchase transactions with currency conversion via the [Treasury Reporting Rates of Exchange API](https://fiscaldata.treasury.gov/datasets/treasury-reporting-rates-exchange/treasury-reporting-rates-of-exchange).
 
@@ -43,7 +43,7 @@ Run the app:
 
 ## API Endpoints
 
-### Requirement 1: Create a Card
+### 1. Create a Card
 
 ```bash
 curl -X POST http://localhost:8080/api/cards \
@@ -59,7 +59,7 @@ Response (201):
 }
 ```
 
-### Requirement 2: Store a Purchase Transaction
+### 2. Make a Purchase
 
 ```bash
 curl -X POST http://localhost:8080/api/cards/{cardId}/transactions \
@@ -79,8 +79,25 @@ Response (201):
 }
 ```
 
-### Requirement 3: Retrieve a Transaction in a Specified Currency
+### 3. Get Available Currency Codes
 
+```bash
+curl http://localhost:8080/api/currencies
+```
+
+Response (200):
+```json
+["Canada-Dollar", "Euro Zone-Euro", "Japan-Yen", "United Kingdom-Pound", "..."]
+```
+
+### 4. Retrieve a Transaction
+
+Without currency conversion:
+```bash
+curl "http://localhost:8080/api/transactions/{transactionId}"
+```
+
+With currency conversion:
 ```bash
 curl "http://localhost:8080/api/transactions/{transactionId}?currency=Canada-Dollar"
 ```
@@ -99,8 +116,14 @@ Response (200):
 
 If no exchange rate is available within 6 months of the transaction date, returns 400.
 
-### Requirement 4: Retrieve the Available Balance in a Specified Currency
+### 5. Retrieve Available Balance
 
+Without currency conversion:
+```bash
+curl "http://localhost:8080/api/cards/{cardId}/balance"
+```
+
+With currency conversion:
 ```bash
 curl "http://localhost:8080/api/cards/{cardId}/balance?currency=Canada-Dollar"
 ```
@@ -117,19 +140,24 @@ Response (200):
 }
 ```
 
-The `currency` parameter is optional on both GET endpoints. Without it, amounts are returned in USD cents without conversion.
+When the `currency` parameter is omitted, `exchangeRate` and converted fields return `null` and amounts remain in USD cents.
 
-### List Available Currencies
+## Notes for Reviewer
 
-```bash
-curl http://localhost:8080/api/currencies
-```
+This assessment was built with the assistance of [Claude Code](https://claude.ai/claude-code), Anthropic's AI coding agent. All design decisions, architecture choices, and code review were driven by Harry Qin.
 
-Response (200):
-```json
-["Canada-Dollar", "Euro Zone-Euro", "Japan-Yen", "United Kingdom-Pound", "..."]
-```
+Design decisions and details beyond the base requirements:
 
-## Currency Names
+- **Flyway migrations over JPA ddl-auto** — Schema is managed through versioned SQL files (`V1__`, `V2__`), giving a full audit trail of database changes. Hibernate is set to `validate` only, so the app fails fast if schema and entities drift apart.
 
-Currency names must match the Treasury API format. Use the `/api/currencies` endpoint above to get the full list of available currencies.
+- **Amounts stored as `long` cents** — Avoids floating-point rounding issues entirely. Conversion to a target currency happens at read-time only, using `BigDecimal` with `HALF_UP` rounding to 2 decimal places.
+
+- **Currency validation at the controller layer** — Invalid currency names are rejected with a 400 before reaching the service layer. The `/api/currencies` endpoint was added so consumers can discover valid currency names without consulting external documentation.
+
+- **Amount guardrails** — Both card credit limits and transaction amounts are capped at $1,000,000 (100,000,000 cents) and must be positive. Validation happens at the request boundary via Bean Validation annotations, preventing unreasonable values from entering the system.
+
+- **Read-only transactions** — `@Transactional(readOnly = true)` on read paths allows the JPA provider to skip dirty-checking and potentially route to read replicas.
+
+- **Multi-stage Docker build** — The Dockerfile separates the Gradle build stage from the runtime image, keeping the final image small (JRE only, no build tools or source code).
+
+- **Unit tests with WireMock** — `ExchangeRateService` is tested against a standalone WireMock server, verifying actual HTTP request/response behavior without hitting the real Treasury API. Controller and service layers are tested independently with `@WebMvcTest` and Mockito.
