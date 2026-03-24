@@ -90,13 +90,13 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 **Files:** `Dockerfile`, `docker-compose.yml`, `build.gradle`, `src/main/resources/application.yml`, `V1__create_cards_table.sql`, `V2__create_transactions_table.sql`
 
-- [x] Create `docker-compose.yml` with PostgreSQL 16 Alpine + app service (multi-stage Dockerfile build)
-- [x] Create `Dockerfile` — multi-stage: Gradle build → JRE Alpine runtime
+- [x] Create `Dockerfile` — multi-stage: Gradle build → JRE runtime
+- [x] Create `docker-compose.yml` with PostgreSQL 16 Alpine + app service
 - [x] Update `build.gradle`: change Spring Boot to `3.4.1`, add web/JPA/validation/Flyway/Testcontainers/WireMock deps
 - [x] Create `application.yml` with datasource config, `ddl-auto: validate`, and `treasury.api.base-url` property
 - [x] Create `V1__create_cards_table.sql`: cards table
 - [x] Create `V2__create_transactions_table.sql`: transactions table with FK + index
-- [x] Verify app boots with `docker compose up` (starts both DB and app)
+- [x] Verify app boots with `docker compose up -d && ./gradlew bootRun`
 - [ ] Commit
 
 ---
@@ -242,5 +242,5 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 - [ ] Remove default `WexApplicationTests.java`
 - [ ] Run full test suite: `./gradlew clean test`
-- [ ] Smoke test with Docker Compose: `docker compose up --build`, curl POST a card
+- [ ] Smoke test: `docker compose up -d && ./gradlew bootRun`, curl POST a card
 - [ ] Final commit
