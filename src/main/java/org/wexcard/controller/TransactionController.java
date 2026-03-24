@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.wexcard.dto.CreateTransactionRequest;
 import org.wexcard.dto.TransactionResponse;
+import org.wexcard.dto.TransactionResult;
 import org.wexcard.service.ExchangeRateService;
 import org.wexcard.service.TransactionService;
 
@@ -31,7 +32,7 @@ public class TransactionController {
         );
         return new TransactionResponse(
             txn.getId(), txn.getDescription(), txn.getTransactionDate(),
-            txn.getAmountInCents(), null, null
+            txn.getAmountInCents(), null, null, null
         );
     }
 
@@ -41,6 +42,11 @@ public class TransactionController {
         if (currency != null && !currency.isBlank()) {
             exchangeRateService.validateCurrency(currency);
         }
-        return transactionService.getTransaction(id, currency);
+        TransactionResult result = transactionService.getTransaction(id, currency);
+        return new TransactionResponse(
+            result.id(), result.description(), result.transactionDate(),
+            result.amountInCents(), result.currency(), result.exchangeRate(),
+            result.convertedAmountInCents()
+        );
     }
 }

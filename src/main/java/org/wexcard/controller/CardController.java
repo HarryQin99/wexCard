@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.wexcard.dto.BalanceResponse;
+import org.wexcard.dto.BalanceResult;
 import org.wexcard.dto.CardResponse;
 import org.wexcard.dto.CreateCardRequest;
 import org.wexcard.model.Card;
@@ -37,6 +38,11 @@ public class CardController {
         if (currency != null && !currency.isBlank()) {
             exchangeRateService.validateCurrency(currency);
         }
-        return cardService.getBalance(cardId, currency);
+        BalanceResult result = cardService.getBalance(cardId, currency);
+        return new BalanceResponse(
+            result.cardId(), result.creditLimitInCents(), result.totalSpentInCents(),
+            result.availableBalanceInCents(), result.currency(), result.exchangeRate(),
+            result.convertedAvailableBalanceInCents()
+        );
     }
 }

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.wexcard.dto.BalanceResponse;
+import org.wexcard.dto.BalanceResult;
 import org.wexcard.exception.CardNotFoundException;
 import org.wexcard.model.Card;
 import org.wexcard.repository.CardRepository;
@@ -78,13 +78,14 @@ class CardServiceTest {
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
         when(transactionRepository.sumAmountByCardId(cardId)).thenReturn(30000L);
 
-        BalanceResponse response = cardService.getBalance(cardId, null);
+        BalanceResult response = cardService.getBalance(cardId, null);
 
         assertEquals(100000, response.creditLimitInCents());
         assertEquals(30000, response.totalSpentInCents());
         assertEquals(70000, response.availableBalanceInCents());
         assertNull(response.exchangeRate());
-        assertNull(response.convertedAvailableBalance());
+        assertNull(response.currency());
+        assertNull(response.convertedAvailableBalanceInCents());
     }
 
     @Test
@@ -99,11 +100,12 @@ class CardServiceTest {
         when(exchangeRateService.getLatestExchangeRate("Canada-Dollar"))
             .thenReturn(new BigDecimal("1.35"));
 
-        BalanceResponse response = cardService.getBalance(cardId, "Canada-Dollar");
+        BalanceResult response = cardService.getBalance(cardId, "Canada-Dollar");
 
         assertEquals(95000, response.availableBalanceInCents());
+        assertEquals("Canada-Dollar", response.currency());
         assertEquals(new BigDecimal("1.35"), response.exchangeRate());
-        assertEquals(new BigDecimal("1282.50"), response.convertedAvailableBalance());
+        assertEquals(128250L, response.convertedAvailableBalanceInCents());
     }
 
     @Test
@@ -116,7 +118,7 @@ class CardServiceTest {
         when(cardRepository.findById(cardId)).thenReturn(Optional.of(card));
         when(transactionRepository.sumAmountByCardId(cardId)).thenReturn(0L);
 
-        BalanceResponse response = cardService.getBalance(cardId, null);
+        BalanceResult response = cardService.getBalance(cardId, null);
 
         assertEquals(100000, response.availableBalanceInCents());
         assertEquals(0, response.totalSpentInCents());

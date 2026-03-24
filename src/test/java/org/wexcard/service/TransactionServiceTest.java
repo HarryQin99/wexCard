@@ -5,7 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.wexcard.dto.TransactionResponse;
+import org.wexcard.dto.TransactionResult;
 import org.wexcard.exception.ExchangeRateNotFoundException;
 import org.wexcard.exception.TransactionNotFoundException;
 import org.wexcard.model.Card;
@@ -69,12 +69,13 @@ class TransactionServiceTest {
 
         when(transactionRepository.findById(txnId)).thenReturn(Optional.of(txn));
 
-        TransactionResponse response = transactionService.getTransaction(txnId, null);
+        TransactionResult response = transactionService.getTransaction(txnId, null);
 
         assertEquals(txnId, response.id());
-        assertEquals(5000, response.originalAmountInCents());
+        assertEquals(5000, response.amountInCents());
         assertNull(response.exchangeRate());
-        assertNull(response.convertedAmount());
+        assertNull(response.currency());
+        assertNull(response.convertedAmountInCents());
     }
 
     @Test
@@ -90,10 +91,11 @@ class TransactionServiceTest {
         when(exchangeRateService.getExchangeRate("Canada-Dollar", LocalDate.of(2025, 3, 15)))
             .thenReturn(new BigDecimal("1.35"));
 
-        TransactionResponse response = transactionService.getTransaction(txnId, "Canada-Dollar");
+        TransactionResult response = transactionService.getTransaction(txnId, "Canada-Dollar");
 
+        assertEquals("Canada-Dollar", response.currency());
         assertEquals(new BigDecimal("1.35"), response.exchangeRate());
-        assertEquals(new BigDecimal("67.50"), response.convertedAmount());
+        assertEquals(6750L, response.convertedAmountInCents());
     }
 
     @Test

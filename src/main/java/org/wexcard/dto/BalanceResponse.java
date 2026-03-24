@@ -8,6 +8,7 @@ public record BalanceResponse(
     long creditLimitInCents,
     long totalSpentInCents,
     long availableBalanceInCents,
+    String currency,
     BigDecimal exchangeRate,
-    BigDecimal convertedAvailableBalance
+    Long convertedAvailableBalanceInCents
 ) {}

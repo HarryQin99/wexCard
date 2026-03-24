@@ -8,7 +8,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wexcard.dto.CreateTransactionRequest;
-import org.wexcard.dto.TransactionResponse;
+import org.wexcard.dto.TransactionResult;
 import org.wexcard.exception.CardNotFoundException;
 import org.wexcard.exception.ExchangeRateNotFoundException;
 import org.wexcard.exception.TransactionNotFoundException;
@@ -89,13 +89,13 @@ class TransactionControllerTest {
         UUID txnId = UUID.randomUUID();
 
         when(transactionService.getTransaction(eq(txnId), eq("Canada-Dollar")))
-            .thenReturn(new TransactionResponse(txnId, "Groceries", LocalDate.of(2025, 3, 15), 5000, new BigDecimal("1.35"), new BigDecimal("67.50")));
+            .thenReturn(new TransactionResult(txnId, "Groceries", LocalDate.of(2025, 3, 15), 5000, "Canada-Dollar", new BigDecimal("1.35"), 6750L));
 
         mockMvc.perform(get("/api/transactions/" + txnId)
                 .param("currency", "Canada-Dollar"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.exchangeRate").value(1.35))
-            .andExpect(jsonPath("$.convertedAmount").value(67.50));
+            .andExpect(jsonPath("$.convertedAmountInCents").value(6750));
     }
 
     @Test

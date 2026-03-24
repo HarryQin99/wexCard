@@ -9,6 +9,7 @@ public record TransactionResponse(
     String description,
     LocalDate transactionDate,
     long originalAmountInCents,
+    String currency,
     BigDecimal exchangeRate,
-    BigDecimal convertedAmount
+    Long convertedAmountInCents
 ) {}

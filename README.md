@@ -74,8 +74,9 @@ Response (201):
   "description": "Groceries",
   "transactionDate": "2025-03-15",
   "originalAmountInCents": 5000,
+  "currency": null,
   "exchangeRate": null,
-  "convertedAmount": null
+  "convertedAmountInCents": null
 }
 ```
 
@@ -109,8 +110,9 @@ Response (200):
   "description": "Groceries",
   "transactionDate": "2025-03-15",
   "originalAmountInCents": 5000,
+  "currency": "Canada-Dollar",
   "exchangeRate": 1.438,
-  "convertedAmount": 71.90
+  "convertedAmountInCents": 7190
 }
 ```
 
@@ -135,12 +137,13 @@ Response (200):
   "creditLimitInCents": 100000,
   "totalSpentInCents": 5000,
   "availableBalanceInCents": 95000,
+  "currency": "Canada-Dollar",
   "exchangeRate": 1.369,
-  "convertedAvailableBalance": 1300.55
+  "convertedAvailableBalanceInCents": 130055
 }
 ```
 
-When the `currency` parameter is omitted, `exchangeRate` and converted fields return `null` and amounts remain in USD cents.
+When the `currency` parameter is omitted, `currency`, `exchangeRate`, and converted fields return `null` and amounts remain in USD cents.
 
 ## Notes for Reviewer
 
@@ -150,7 +153,7 @@ Design decisions and details beyond the base requirements:
 
 - **Flyway migrations over JPA ddl-auto** — Schema is managed through versioned SQL files (`V1__`, `V2__`), giving a full audit trail of database changes. Hibernate is set to `validate` only, so the app fails fast if schema and entities drift apart.
 
-- **Amounts stored as `long` cents** — Avoids floating-point rounding issues entirely. Conversion to a target currency happens at read-time only, using `BigDecimal` with `HALF_UP` rounding to 2 decimal places.
+- **All amounts consistently in cents** — Both stored and converted amounts use `long` cents throughout the API, avoiding floating-point rounding issues. Conversion to a target currency happens at read-time only, using `BigDecimal` with `HALF_UP` rounding.
 
 - **Currency validation at the controller layer** — Invalid currency names are rejected with a 400 before reaching the service layer. The `/api/currencies` endpoint was added so consumers can discover valid currency names without consulting external documentation.
 

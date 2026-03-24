@@ -2,7 +2,7 @@ package org.wexcard.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.wexcard.dto.BalanceResponse;
+import org.wexcard.dto.BalanceResult;
 import org.wexcard.exception.CardNotFoundException;
 import org.wexcard.model.Card;
 import org.wexcard.repository.CardRepository;
@@ -38,20 +38,21 @@ public class CardService {
     }
 
     @Transactional(readOnly = true)
-    public BalanceResponse getBalance(UUID cardId, String currency) {
+    public BalanceResult getBalance(UUID cardId, String currency) {
         Card card = getCard(cardId);
         long totalSpent = transactionRepository.sumAmountByCardId(cardId);
         long availableBalance = card.getCreditLimitInCents() - totalSpent;
 
         if (currency == null || currency.isBlank()) {
-            return new BalanceResponse(cardId, card.getCreditLimitInCents(), totalSpent, availableBalance, null, null);
+            return new BalanceResult(cardId, card.getCreditLimitInCents(), totalSpent, availableBalance, null, null, null);
         }
 
         BigDecimal rate = exchangeRateService.getLatestExchangeRate(currency);
-        BigDecimal converted = BigDecimal.valueOf(availableBalance)
+        long convertedCents = BigDecimal.valueOf(availableBalance)
             .multiply(rate)
-            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValueExact();
 
-        return new BalanceResponse(cardId, card.getCreditLimitInCents(), totalSpent, availableBalance, rate, converted);
+        return new BalanceResult(cardId, card.getCreditLimitInCents(), totalSpent, availableBalance, currency, rate, convertedCents);
     }
 }

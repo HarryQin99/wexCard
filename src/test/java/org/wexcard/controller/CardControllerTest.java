@@ -7,7 +7,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.wexcard.dto.BalanceResponse;
+import org.wexcard.dto.BalanceResult;
 import org.wexcard.dto.CreateCardRequest;
 import org.wexcard.exception.CardNotFoundException;
 import org.wexcard.model.Card;
@@ -78,7 +78,7 @@ class CardControllerTest {
     void getBalance_noTransactions_returnsFullLimit() throws Exception {
         UUID cardId = UUID.randomUUID();
         when(cardService.getBalance(eq(cardId), eq(null)))
-            .thenReturn(new BalanceResponse(cardId, 100000, 0, 100000, null, null));
+            .thenReturn(new BalanceResult(cardId, 100000, 0, 100000, null, null, null));
 
         mockMvc.perform(get("/api/cards/" + cardId + "/balance"))
             .andExpect(status().isOk())
@@ -90,13 +90,13 @@ class CardControllerTest {
     void getBalance_withCurrencyConversion() throws Exception {
         UUID cardId = UUID.randomUUID();
         when(cardService.getBalance(eq(cardId), eq("Canada-Dollar")))
-            .thenReturn(new BalanceResponse(cardId, 100000, 0, 100000, new BigDecimal("1.35"), new BigDecimal("1350.00")));
+            .thenReturn(new BalanceResult(cardId, 100000, 0, 100000, "Canada-Dollar", new BigDecimal("1.35"), 135000L));
 
         mockMvc.perform(get("/api/cards/" + cardId + "/balance")
                 .param("currency", "Canada-Dollar"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.exchangeRate").value(1.35))
-            .andExpect(jsonPath("$.convertedAvailableBalance").value(1350.00));
+            .andExpect(jsonPath("$.convertedAvailableBalanceInCents").value(135000));
     }
 
     @Test

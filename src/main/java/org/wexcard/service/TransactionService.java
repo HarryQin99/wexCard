@@ -2,7 +2,7 @@ package org.wexcard.service;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.wexcard.dto.TransactionResponse;
+import org.wexcard.dto.TransactionResult;
 import org.wexcard.exception.TransactionNotFoundException;
 import org.wexcard.model.Card;
 import org.wexcard.model.Transaction;
@@ -38,25 +38,26 @@ public class TransactionService {
     }
 
     @Transactional(readOnly = true)
-    public TransactionResponse getTransaction(UUID transactionId, String currency) {
+    public TransactionResult getTransaction(UUID transactionId, String currency) {
         Transaction txn = transactionRepository.findById(transactionId)
             .orElseThrow(() -> new TransactionNotFoundException("Transaction not found: " + transactionId));
 
         if (currency == null || currency.isBlank()) {
-            return new TransactionResponse(
+            return new TransactionResult(
                 txn.getId(), txn.getDescription(), txn.getTransactionDate(),
-                txn.getAmountInCents(), null, null
+                txn.getAmountInCents(), null, null, null
             );
         }
 
         BigDecimal rate = exchangeRateService.getExchangeRate(currency, txn.getTransactionDate());
-        BigDecimal converted = BigDecimal.valueOf(txn.getAmountInCents())
+        long convertedCents = BigDecimal.valueOf(txn.getAmountInCents())
             .multiply(rate)
-            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            .setScale(0, RoundingMode.HALF_UP)
+            .longValueExact();
 
-        return new TransactionResponse(
+        return new TransactionResult(
             txn.getId(), txn.getDescription(), txn.getTransactionDate(),
-            txn.getAmountInCents(), rate, converted
+            txn.getAmountInCents(), currency, rate, convertedCents
         );
     }
 }
