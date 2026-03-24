@@ -8,6 +8,8 @@ import org.wex.exception.ExchangeRateNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class ExchangeRateService {
@@ -35,6 +37,31 @@ public class ExchangeRateService {
         }
 
         return new BigDecimal(data.get(0).get("exchange_rate").asText());
+    }
+
+    public List<String> getAvailableCurrencies() {
+        JsonNode body = restClient.get()
+            .uri(uri -> uri
+                .queryParam("fields", "country_currency_desc")
+                .queryParam("sort", "country_currency_desc")
+                .queryParam("page[size]", 10000)
+                .build())
+            .retrieve()
+            .body(JsonNode.class);
+
+        JsonNode data = body != null ? body.get("data") : null;
+        if (data == null || data.isEmpty()) {
+            return List.of();
+        }
+
+        List<String> currencies = new ArrayList<>();
+        for (JsonNode node : data) {
+            String name = node.get("country_currency_desc").asText();
+            if (!currencies.contains(name)) {
+                currencies.add(name);
+            }
+        }
+        return currencies;
     }
 
     public BigDecimal getLatestExchangeRate(String currency) {

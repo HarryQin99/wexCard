@@ -39,6 +39,7 @@ wex/
 │   │   │   │   └── ExchangeRateService.java
 │   │   │   ├── controller/
 │   │   │   │   ├── CardController.java
+│   │   │   │   ├── CurrencyController.java
 │   │   │   │   └── TransactionController.java
 │   │   │   └── exception/
 │   │   │       ├── GlobalExceptionHandler.java
@@ -197,9 +198,21 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 ---
 
-### Task 8: Final Cleanup and Verify
+### Task 8: Currencies Endpoint
 
-- [ ] Remove default `WexApplicationTests.java`
+**Files:** `ExchangeRateService.java`, `CurrencyController.java`, `ExchangeRateServiceTest.java`, `CurrencyControllerTest.java`
+
+- [x] Add `getAvailableCurrencies()` to `ExchangeRateService` — queries Treasury API for distinct `country_currency_desc` values
+- [x] Create `CurrencyController` with `GET /api/currencies` endpoint
+- [x] Add WireMock tests for `getAvailableCurrencies` (returns list, deduplicates, handles empty)
+- [x] Add `@WebMvcTest` tests for `CurrencyController` (returns list, handles empty)
+- [x] Update README with new endpoint
+- [ ] Commit
+
+---
+
+### Task 9: Final Cleanup and Verify
+
 - [ ] Run full test suite: `./gradlew clean test`
 - [ ] Smoke test: `docker compose up -d && ./gradlew bootRun`, curl POST a card
 - [ ] Final commit

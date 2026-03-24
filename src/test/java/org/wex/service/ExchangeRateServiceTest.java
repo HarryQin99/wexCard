@@ -7,6 +7,7 @@ import org.wex.exception.ExchangeRateNotFoundException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -49,6 +50,32 @@ class ExchangeRateServiceTest {
 
         assertThrows(ExchangeRateNotFoundException.class,
             () -> service.getExchangeRate("Fake-Currency", LocalDate.of(2025, 3, 15)));
+    }
+
+    @Test
+    void getAvailableCurrencies_returnsList() {
+        wireMock.stubFor(get(urlPathEqualTo("/"))
+            .withQueryParam("fields", equalTo("country_currency_desc"))
+            .willReturn(okJson("{\"data\":[" +
+                "{\"country_currency_desc\":\"Canada-Dollar\"}," +
+                "{\"country_currency_desc\":\"Canada-Dollar\"}," +
+                "{\"country_currency_desc\":\"Euro Zone-Euro\"}" +
+                "]}")));
+
+        List<String> currencies = service.getAvailableCurrencies();
+        assertEquals(2, currencies.size());
+        assertEquals("Canada-Dollar", currencies.get(0));
+        assertEquals("Euro Zone-Euro", currencies.get(1));
+    }
+
+    @Test
+    void getAvailableCurrencies_emptyData_returnsEmptyList() {
+        wireMock.stubFor(get(urlPathEqualTo("/"))
+            .withQueryParam("fields", equalTo("country_currency_desc"))
+            .willReturn(okJson("{\"data\":[]}")));
+
+        List<String> currencies = service.getAvailableCurrencies();
+        assertTrue(currencies.isEmpty());
     }
 
     @Test
