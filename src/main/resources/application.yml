@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/wex
+    username: wex
+    password: wex
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+treasury:
+  api:
+    base-url: https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/rates_of_exchange
