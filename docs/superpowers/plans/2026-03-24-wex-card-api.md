@@ -141,22 +141,28 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 ---
 
-### Task 5: ExchangeRateService
+### Task 5: ExchangeRateService + Unit Tests
 
-**Files:** `ExchangeRateService.java`
+**Files:** `ExchangeRateService.java`, `ExchangeRateServiceTest.java`
 
-- [ ] Create service that uses `RestClient` with configurable base URL (`${treasury.api.base-url}`)
-- [ ] `getExchangeRate(currency, transactionDate)` — queries Treasury API with filter: `country_currency_desc:eq:{currency},record_date:lte:{txnDate},record_date:gte:{txnDate - 6 months}`, sorted by `-record_date`, page size 1. Throws `ExchangeRateNotFoundException` if no data
-- [ ] `getLatestExchangeRate(currency)` — queries with just currency filter, sorted `-record_date`, page size 1
-- [ ] Private `fetchRates` helper with null-safe body handling (check body != null before `.get("data")`)
+- [x] Create service that uses `RestClient` with configurable base URL (`${treasury.api.base-url}`)
+- [x] `getExchangeRate(currency, transactionDate)` — queries Treasury API with filter: `country_currency_desc:eq:{currency},record_date:lte:{txnDate},record_date:gte:{txnDate - 6 months}`, sorted by `-record_date`, page size 1. Throws `ExchangeRateNotFoundException` if no data
+- [x] `getLatestExchangeRate(currency)` — queries with just currency filter, sorted `-record_date`, page size 1
+- [x] Private `fetchRates` helper with null-safe body handling (check body != null before `.get("data")`)
+- [x] Unit tests with standalone WireMock: `getExchangeRate_returnsRate`, `getExchangeRate_noData_throwsException`, `getLatestExchangeRate_returnsRate`
 - [ ] Commit
 
 ---
 
-### Task 6: CardService and CardController
+### Task 6: CardService, CardController + Integration Tests
 
-**Files:** `CardService.java`, `CardController.java`
+**Files:** `CardService.java`, `CardController.java`, `IntegrationTestBase.java`, `application-test.yml`, `CardControllerIntegrationTest.java`
 
+- [ ] Create `application-test.yml` with `spring.flyway.clean-disabled: false` and `spring.jpa.hibernate.ddl-auto: validate`
+- [ ] Create abstract `IntegrationTestBase`:
+  - `@SpringBootTest`, `@AutoConfigureMockMvc`, `@Testcontainers`, `@ActiveProfiles("test")`
+  - PostgreSQL Testcontainer, WireMock server, `@BeforeEach` with `wireMock.resetAll()`
+  - `@DynamicPropertySource` for datasource URL and `treasury.api.base-url`
 - [ ] `CardService`:
   - `createCard(creditLimitInCents)` — saves and returns Card
   - `getCard(id)` — finds or throws `CardNotFoundException`
@@ -165,13 +171,19 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 - [ ] `CardController`:
   - `POST /api/cards` → 201
   - `GET /api/cards/{cardId}/balance?currency=` → 200
-- [ ] Commit
+- [ ] Integration tests:
+  - `createCard_returnsCreatedWithId` — POST, assert 201 + UUID + credit limit
+  - `createCard_invalidLimit_returnsBadRequest` — negative limit, assert 400
+  - `getBalance_noTransactions_returnsFullLimit` — create card, get balance, assert full credit limit
+  - `getBalance_withCurrencyConversion` — stub WireMock with rate 1.35, assert converted amount
+  - `getBalance_cardNotFound_returns404`
+- [ ] Run tests, commit
 
 ---
 
-### Task 7: TransactionService and TransactionController
+### Task 7: TransactionService, TransactionController + Integration Tests
 
-**Files:** `TransactionService.java`, `TransactionController.java`
+**Files:** `TransactionService.java`, `TransactionController.java`, `TransactionControllerIntegrationTest.java`
 
 - [ ] `TransactionService`:
   - `createTransaction(cardId, description, date, amount)` — validates card exists, saves transaction
@@ -179,66 +191,19 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 - [ ] `TransactionController`:
   - `POST /api/cards/{cardId}/transactions` → 201
   - `GET /api/transactions/{id}?currency=` → 200
-- [ ] Commit
-
----
-
-### Task 8: Integration Test Base
-
-**Files:** `IntegrationTestBase.java`, `application-test.yml`
-
-- [ ] Create `application-test.yml` with `spring.flyway.clean-disabled: false` and `spring.jpa.hibernate.ddl-auto: validate` (Flyway handles schema; clean + migrate runs before each test context)
-- [ ] Create abstract `IntegrationTestBase`:
-  - `@SpringBootTest`, `@AutoConfigureMockMvc`, `@Testcontainers`, `@ActiveProfiles("test")`
-  - PostgreSQL Testcontainer
-  - WireMock server (dynamic port) with `@BeforeAll`/`@AfterAll` lifecycle
-  - `@BeforeEach` that calls `wireMock.resetAll()` for test isolation
-  - `@DynamicPropertySource` for datasource URL and `treasury.api.base-url`
-- [ ] Commit
-
----
-
-### Task 9: Card Integration Tests
-
-**Files:** `CardControllerIntegrationTest.java`
-
-- [ ] `createCard_returnsCreatedWithId` — POST, assert 201 + UUID + credit limit
-- [ ] `createCard_invalidLimit_returnsBadRequest` — negative limit, assert 400
-- [ ] `getBalance_noTransactions_returnsFullLimit` — create card, get balance, assert full credit limit
-- [ ] `getBalance_withCurrencyConversion` — stub WireMock with rate 1.35, assert converted amount
-- [ ] `getBalance_cardNotFound_returns404`
-- [ ] Run tests, commit
-
----
-
-### Task 10: Transaction Integration Tests
-
-**Files:** `TransactionControllerIntegrationTest.java`
-
-- [ ] Create a card in `@BeforeEach`
-- [ ] `createTransaction_returnsCreated` — POST transaction, assert 201 + fields
-- [ ] `createTransaction_cardNotFound_returns404`
-- [ ] `getTransaction_withCurrencyConversion` — stub WireMock, assert exchange rate + converted amount
-- [ ] `getTransaction_noExchangeRate_returnsBadRequest` — stub empty data, assert 400
-- [ ] `getTransaction_notFound_returns404`
-- [ ] `getBalance_afterTransactions_reflectsSpending` — create transaction, check balance reflects spending
+- [ ] Integration tests:
+  - Create a card in `@BeforeEach`
+  - `createTransaction_returnsCreated` — POST transaction, assert 201 + fields
+  - `createTransaction_cardNotFound_returns404`
+  - `getTransaction_withCurrencyConversion` — stub WireMock, assert exchange rate + converted amount
+  - `getTransaction_noExchangeRate_returnsBadRequest` — stub empty data, assert 400
+  - `getTransaction_notFound_returns404`
+  - `getBalance_afterTransactions_reflectsSpending` — create transaction, check balance reflects spending
 - [ ] Run all tests, commit
 
 ---
 
-### Task 11: ExchangeRateService Unit Tests
-
-**Files:** `ExchangeRateServiceTest.java`
-
-- [ ] Standalone WireMock (no Spring context needed)
-- [ ] `getExchangeRate_returnsRate` — stub response, verify correct BigDecimal returned
-- [ ] `getExchangeRate_noData_throwsException` — stub empty data, assert exception
-- [ ] `getLatestExchangeRate_returnsRate`
-- [ ] Run tests, commit
-
----
-
-### Task 12: Final Cleanup and Verify
+### Task 8: Final Cleanup and Verify
 
 - [ ] Remove default `WexApplicationTests.java`
 - [ ] Run full test suite: `./gradlew clean test`
