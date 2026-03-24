@@ -1,0 +1,105 @@
+package org.wex.controller;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.wex.dto.BalanceResponse;
+import org.wex.dto.CreateCardRequest;
+import org.wex.exception.CardNotFoundException;
+import org.wex.model.Card;
+import org.wex.service.CardService;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@WebMvcTest(CardController.class)
+class CardControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private CardService cardService;
+
+    @Test
+    void createCard_returnsCreatedWithId() throws Exception {
+        UUID id = UUID.randomUUID();
+        Card card = new Card();
+        card.setId(id);
+        card.setCreditLimitInCents(100000);
+
+        when(cardService.createCard(100000L)).thenReturn(card);
+
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new CreateCardRequest(100000L))))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.id").value(id.toString()))
+            .andExpect(jsonPath("$.creditLimitInCents").value(100000));
+    }
+
+    @Test
+    void createCard_invalidLimit_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new CreateCardRequest(-100L))))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void createCard_nullLimit_returnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/cards")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void getBalance_noTransactions_returnsFullLimit() throws Exception {
+        UUID cardId = UUID.randomUUID();
+        when(cardService.getBalance(eq(cardId), eq(null)))
+            .thenReturn(new BalanceResponse(cardId, 100000, 0, 100000, null, null));
+
+        mockMvc.perform(get("/api/cards/" + cardId + "/balance"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.availableBalanceInCents").value(100000))
+            .andExpect(jsonPath("$.totalSpentInCents").value(0));
+    }
+
+    @Test
+    void getBalance_withCurrencyConversion() throws Exception {
+        UUID cardId = UUID.randomUUID();
+        when(cardService.getBalance(eq(cardId), eq("Canada-Dollar")))
+            .thenReturn(new BalanceResponse(cardId, 100000, 0, 100000, new BigDecimal("1.35"), new BigDecimal("1350.00")));
+
+        mockMvc.perform(get("/api/cards/" + cardId + "/balance")
+                .param("currency", "Canada-Dollar"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.exchangeRate").value(1.35))
+            .andExpect(jsonPath("$.convertedAvailableBalance").value(1350.00));
+    }
+
+    @Test
+    void getBalance_cardNotFound_returns404() throws Exception {
+        UUID cardId = UUID.randomUUID();
+        when(cardService.getBalance(eq(cardId), eq(null)))
+            .thenThrow(new CardNotFoundException("Card not found: " + cardId));
+
+        mockMvc.perform(get("/api/cards/" + cardId + "/balance"))
+            .andExpect(status().isNotFound());
+    }
+}

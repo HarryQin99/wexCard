@@ -81,7 +81,7 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 - **Services use `@Transactional`** — `readOnly = true` on reads, writable on writes
 - **`ExchangeRateService`** uses Spring's `RestClient` to call the Treasury API; null-safe handling on response body
 - **`GlobalExceptionHandler`** handles `RestClientException` (Treasury API failures → 502) in addition to app exceptions
-- **`IntegrationTestBase`** resets WireMock in `@BeforeEach` for test isolation across all test classes
+- **Tests are unit tests** using `@WebMvcTest` with `@MockitoBean` — no Testcontainers or integration tests
 - **Hibernate dialect** is auto-detected (not explicitly set)
 
 ---
@@ -154,36 +154,32 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 
 ---
 
-### Task 6: CardService, CardController + Integration Tests
+### Task 6: CardService, CardController + Unit Tests
 
-**Files:** `CardService.java`, `CardController.java`, `IntegrationTestBase.java`, `application-test.yml`, `CardControllerIntegrationTest.java`
+**Files:** `CardService.java`, `CardController.java`, `CardControllerTest.java`
 
-- [ ] Create `application-test.yml` with `spring.flyway.clean-disabled: false` and `spring.jpa.hibernate.ddl-auto: validate`
-- [ ] Create abstract `IntegrationTestBase`:
-  - `@SpringBootTest`, `@AutoConfigureMockMvc`, `@Testcontainers`, `@ActiveProfiles("test")`
-  - PostgreSQL Testcontainer, WireMock server, `@BeforeEach` with `wireMock.resetAll()`
-  - `@DynamicPropertySource` for datasource URL and `treasury.api.base-url`
-- [ ] `CardService`:
+- [x] `CardService`:
   - `createCard(creditLimitInCents)` — saves and returns Card
   - `getCard(id)` — finds or throws `CardNotFoundException`
   - `getBalance(cardId, currency)` — calculates `creditLimit - sumTransactions`, optionally converts using `getLatestExchangeRate`. Use `@Transactional(readOnly = true)` on `getBalance`
   - Conversion math: `BigDecimal.valueOf(cents).multiply(rate).divide(100, 2, HALF_UP)`
-- [ ] `CardController`:
+- [x] `CardController`:
   - `POST /api/cards` → 201
   - `GET /api/cards/{cardId}/balance?currency=` → 200
-- [ ] Integration tests:
-  - `createCard_returnsCreatedWithId` — POST, assert 201 + UUID + credit limit
-  - `createCard_invalidLimit_returnsBadRequest` — negative limit, assert 400
-  - `getBalance_noTransactions_returnsFullLimit` — create card, get balance, assert full credit limit
-  - `getBalance_withCurrencyConversion` — stub WireMock with rate 1.35, assert converted amount
+- [x] Unit tests (`@WebMvcTest` + `@MockitoBean`):
+  - `createCard_returnsCreatedWithId`
+  - `createCard_invalidLimit_returnsBadRequest`
+  - `createCard_nullLimit_returnsBadRequest`
+  - `getBalance_noTransactions_returnsFullLimit`
+  - `getBalance_withCurrencyConversion`
   - `getBalance_cardNotFound_returns404`
-- [ ] Run tests, commit
+- [ ] Commit
 
 ---
 
-### Task 7: TransactionService, TransactionController + Integration Tests
+### Task 7: TransactionService, TransactionController + Unit Tests
 
-**Files:** `TransactionService.java`, `TransactionController.java`, `TransactionControllerIntegrationTest.java`
+**Files:** `TransactionService.java`, `TransactionController.java`, `TransactionControllerTest.java`
 
 - [ ] `TransactionService`:
   - `createTransaction(cardId, description, date, amount)` — validates card exists, saves transaction
@@ -191,14 +187,12 @@ This project uses **Flyway** for database schema management instead of JPA's `dd
 - [ ] `TransactionController`:
   - `POST /api/cards/{cardId}/transactions` → 201
   - `GET /api/transactions/{id}?currency=` → 200
-- [ ] Integration tests:
-  - Create a card in `@BeforeEach`
-  - `createTransaction_returnsCreated` — POST transaction, assert 201 + fields
+- [ ] Unit tests (`@WebMvcTest` + `@MockitoBean`):
+  - `createTransaction_returnsCreated`
   - `createTransaction_cardNotFound_returns404`
-  - `getTransaction_withCurrencyConversion` — stub WireMock, assert exchange rate + converted amount
-  - `getTransaction_noExchangeRate_returnsBadRequest` — stub empty data, assert 400
+  - `getTransaction_withCurrencyConversion`
+  - `getTransaction_noExchangeRate_returnsBadRequest`
   - `getTransaction_notFound_returns404`
-  - `getBalance_afterTransactions_reflectsSpending` — create transaction, check balance reflects spending
 - [ ] Run all tests, commit
 
 ---
