@@ -8,6 +8,7 @@ import org.wex.dto.CardResponse;
 import org.wex.dto.CreateCardRequest;
 import org.wex.model.Card;
 import org.wex.service.CardService;
+import org.wex.service.ExchangeRateService;
 
 import java.util.UUID;
 
@@ -16,9 +17,11 @@ import java.util.UUID;
 public class CardController {
 
     private final CardService cardService;
+    private final ExchangeRateService exchangeRateService;
 
-    public CardController(CardService cardService) {
+    public CardController(CardService cardService, ExchangeRateService exchangeRateService) {
         this.cardService = cardService;
+        this.exchangeRateService = exchangeRateService;
     }
 
     @PostMapping
@@ -31,6 +34,9 @@ public class CardController {
     @GetMapping("/{cardId}/balance")
     public BalanceResponse getBalance(@PathVariable UUID cardId,
                                       @RequestParam(required = false) String currency) {
+        if (currency != null && !currency.isBlank()) {
+            exchangeRateService.validateCurrency(currency);
+        }
         return cardService.getBalance(cardId, currency);
     }
 }

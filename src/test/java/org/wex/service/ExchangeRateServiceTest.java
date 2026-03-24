@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import org.junit.jupiter.api.*;
 import org.wex.exception.ExchangeRateNotFoundException;
+import org.wex.exception.InvalidCurrencyException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -76,6 +77,25 @@ class ExchangeRateServiceTest {
 
         List<String> currencies = service.getAvailableCurrencies();
         assertTrue(currencies.isEmpty());
+    }
+
+    @Test
+    void validateCurrency_validCurrency_doesNotThrow() {
+        wireMock.stubFor(get(urlPathEqualTo("/"))
+            .withQueryParam("fields", equalTo("country_currency_desc"))
+            .willReturn(okJson("{\"data\":[{\"country_currency_desc\":\"Canada-Dollar\"}]}")));
+
+        assertDoesNotThrow(() -> service.validateCurrency("Canada-Dollar"));
+    }
+
+    @Test
+    void validateCurrency_invalidCurrency_throwsException() {
+        wireMock.stubFor(get(urlPathEqualTo("/"))
+            .withQueryParam("fields", equalTo("country_currency_desc"))
+            .willReturn(okJson("{\"data\":[{\"country_currency_desc\":\"Canada-Dollar\"}]}")));
+
+        assertThrows(InvalidCurrencyException.class,
+            () -> service.validateCurrency("Fake-Currency"));
     }
 
     @Test

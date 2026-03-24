@@ -11,13 +11,16 @@ import org.wex.dto.BalanceResponse;
 import org.wex.dto.CreateCardRequest;
 import org.wex.exception.CardNotFoundException;
 import org.wex.model.Card;
+import org.wex.exception.InvalidCurrencyException;
 import org.wex.service.CardService;
+import org.wex.service.ExchangeRateService;
 
 import java.math.BigDecimal;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,6 +37,9 @@ class CardControllerTest {
 
     @MockitoBean
     private CardService cardService;
+
+    @MockitoBean
+    private ExchangeRateService exchangeRateService;
 
     @Test
     void createCard_returnsCreatedWithId() throws Exception {
@@ -101,5 +107,16 @@ class CardControllerTest {
 
         mockMvc.perform(get("/api/cards/" + cardId + "/balance"))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getBalance_invalidCurrency_returnsBadRequest() throws Exception {
+        UUID cardId = UUID.randomUUID();
+        doThrow(new InvalidCurrencyException("Invalid currency: Fake-Currency"))
+            .when(exchangeRateService).validateCurrency("Fake-Currency");
+
+        mockMvc.perform(get("/api/cards/" + cardId + "/balance")
+                .param("currency", "Fake-Currency"))
+            .andExpect(status().isBadRequest());
     }
 }

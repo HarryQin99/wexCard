@@ -14,6 +14,8 @@ import org.wex.exception.ExchangeRateNotFoundException;
 import org.wex.exception.TransactionNotFoundException;
 import org.wex.model.Card;
 import org.wex.model.Transaction;
+import org.wex.exception.InvalidCurrencyException;
+import org.wex.service.ExchangeRateService;
 import org.wex.service.TransactionService;
 
 import java.math.BigDecimal;
@@ -21,6 +23,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,6 +40,9 @@ class TransactionControllerTest {
 
     @MockitoBean
     private TransactionService transactionService;
+
+    @MockitoBean
+    private ExchangeRateService exchangeRateService;
 
     @Test
     void createTransaction_returnsCreated() throws Exception {
@@ -113,5 +119,16 @@ class TransactionControllerTest {
 
         mockMvc.perform(get("/api/transactions/" + txnId))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getTransaction_invalidCurrency_returnsBadRequest() throws Exception {
+        UUID txnId = UUID.randomUUID();
+        doThrow(new InvalidCurrencyException("Invalid currency: Fake-Currency"))
+            .when(exchangeRateService).validateCurrency("Fake-Currency");
+
+        mockMvc.perform(get("/api/transactions/" + txnId)
+                .param("currency", "Fake-Currency"))
+            .andExpect(status().isBadRequest());
     }
 }

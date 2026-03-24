@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.wex.exception.ExchangeRateNotFoundException;
+import org.wex.exception.InvalidCurrencyException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -18,6 +19,15 @@ public class ExchangeRateService {
 
     public ExchangeRateService(@Value("${treasury.api.base-url}") String baseUrl) {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    }
+
+    public void validateCurrency(String currency) {
+        List<String> available = getAvailableCurrencies();
+        if (!available.contains(currency)) {
+            throw new InvalidCurrencyException(
+                "Invalid currency: " + currency + ". Use GET /api/currencies for available options."
+            );
+        }
     }
 
     public BigDecimal getExchangeRate(String currency, LocalDate transactionDate) {
