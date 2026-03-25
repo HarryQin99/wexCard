@@ -91,6 +91,8 @@ Response (200):
 ["Canada-Dollar", "Euro Zone-Euro", "Japan-Yen", "United Kingdom-Pound", "..."]
 ```
 
+> **Note:** Currency names with spaces (e.g., `Burkina Faso-Cfa Franc`) must be URL-encoded when used as query parameters. Replace spaces with `%20` (e.g., `?currency=Burkina%20Faso-Cfa%20Franc`).
+
 ### 4. Retrieve a Transaction
 
 Without currency conversion:
